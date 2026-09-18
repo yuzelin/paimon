@@ -32,6 +32,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -316,17 +317,28 @@ public interface FileEntry {
     }
 
     static <T extends FileEntry> void mergeEntries(Iterable<T> entries, Map<Identifier, T> map) {
+        mergeEntries(entries, map, Function.identity());
+    }
+
+    static <T extends FileEntry> Set<Identifier> mergeIdentifiers(Iterable<T> entries) {
+        Map<Identifier, Boolean> map = new HashMap<>();
+        mergeEntries(entries, map, entry -> Boolean.TRUE);
+        return map.keySet();
+    }
+
+    static <T extends FileEntry, V> void mergeEntries(
+            Iterable<T> entries, Map<Identifier, V> map, Function<T, V> valueMapper) {
         for (T entry : entries) {
             Identifier identifier = entry.identifier();
             switch (entry.kind()) {
                 case ADD:
-                    T old = map.get(identifier);
+                    V old = map.get(identifier);
                     checkState(
                             old == null,
                             "Trying to add file %s which is already in the the map: %s",
                             identifier,
                             old);
-                    map.put(identifier, entry);
+                    map.put(identifier, valueMapper.apply(entry));
                     break;
                 case DELETE:
                     // each dataFile will only be added once and deleted once,
@@ -337,7 +349,7 @@ public interface FileEntry {
                     if (map.containsKey(identifier)) {
                         map.remove(identifier);
                     } else {
-                        map.put(identifier, entry);
+                        map.put(identifier, valueMapper.apply(entry));
                     }
                     break;
                 default:

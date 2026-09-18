@@ -53,6 +53,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -428,13 +429,22 @@ public abstract class FileDeletionBase<T extends Snapshot> {
     protected void addMergedDataFiles(
             Map<BinaryRow, Map<Integer, Set<String>>> dataFiles, Snapshot snapshot)
             throws IOException {
-        for (ExpireFileEntry entry :
-                readMergedDataFiles(manifestList.readDataManifests(snapshot))) {
+        Set<Identifier> mergedDataFiles =
+                readMergedDataFileIdentifiers(manifestList.readDataManifests(snapshot));
+        Iterator<Identifier> iterator = mergedDataFiles.iterator();
+        while (iterator.hasNext()) {
+            Identifier identifier = iterator.next();
             dataFiles
-                    .computeIfAbsent(entry.partition(), p -> new HashMap<>())
-                    .computeIfAbsent(entry.bucket(), b -> new HashSet<>())
-                    .add(entry.fileName());
+                    .computeIfAbsent(identifier.partition, p -> new HashMap<>())
+                    .computeIfAbsent(identifier.bucket, b -> new HashSet<>())
+                    .add(identifier.fileName);
+            iterator.remove();
         }
+    }
+
+    protected Set<Identifier> readMergedDataFileIdentifiers(List<ManifestFileMeta> manifests)
+            throws IOException {
+        return FileEntry.mergeIdentifiers(readExpireFileEntries(manifests));
     }
 
     protected Collection<ExpireFileEntry> readMergedDataFiles(List<ManifestFileMeta> manifests)

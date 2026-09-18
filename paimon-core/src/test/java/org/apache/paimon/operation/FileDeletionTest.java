@@ -28,7 +28,7 @@ import org.apache.paimon.fs.FileIO;
 import org.apache.paimon.fs.Path;
 import org.apache.paimon.fs.local.LocalFileIO;
 import org.apache.paimon.index.IndexFileHandler;
-import org.apache.paimon.manifest.ExpireFileEntry;
+import org.apache.paimon.manifest.FileEntry.Identifier;
 import org.apache.paimon.manifest.FileKind;
 import org.apache.paimon.manifest.ManifestCommittable;
 import org.apache.paimon.manifest.ManifestEntry;
@@ -65,7 +65,6 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -765,7 +764,7 @@ public class FileDeletionTest {
                         snapshotDeletion,
                         tagManager,
                         store.options().scanManifestParallelism());
-        snapshotDeletion.readMergedDataFilesThrowException = true;
+        snapshotDeletion.readMergedDataFileIdentifiersThrowException = true;
         expireSnapshots
                 .config(
                         ExpireConfig.builder()
@@ -957,7 +956,7 @@ public class FileDeletionTest {
 
     private static class TestSnapshotDeletion extends SnapshotDeletion {
 
-        private boolean readMergedDataFilesThrowException = false;
+        private boolean readMergedDataFileIdentifiersThrowException = false;
         private boolean manifestSkippingSetThrowException = false;
 
         public TestSnapshotDeletion(
@@ -985,12 +984,12 @@ public class FileDeletionTest {
         }
 
         @Override
-        protected Collection<ExpireFileEntry> readMergedDataFiles(List<ManifestFileMeta> manifests)
+        protected Set<Identifier> readMergedDataFileIdentifiers(List<ManifestFileMeta> manifests)
                 throws IOException {
-            if (readMergedDataFilesThrowException) {
+            if (readMergedDataFileIdentifiersThrowException) {
                 throw new IOException("Throwing exception for test purpose.");
             }
-            return super.readMergedDataFiles(manifests);
+            return super.readMergedDataFileIdentifiers(manifests);
         }
 
         @Override
